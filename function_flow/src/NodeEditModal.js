@@ -40,13 +40,16 @@ const NodeEditModal = ({ node, onClose, onSave }) => {
     );
 
   const renderEditFields = () => {
-    console.log('Node type:', node.type, 'Label:', node.data.label);
+    console.log('编辑节点:', node.type, 'Label:', node.data.label);
 
     // 处理波形输出节点
     if (isWaveformVisualization()) {
       return (
         <div className="form-group">
           <label>波形数据 (JSON):</label>
+          <div className="form-hint">
+            💡 运行工作流后，波形数据将自动填充到此处。您也可以手动粘贴JSON格式的波形数据。
+          </div>
           <textarea
             name="waveformData"
             value={nodeData.waveformData || ''}
@@ -59,7 +62,8 @@ const NodeEditModal = ({ node, onClose, onSave }) => {
             className="btn-curve-render"
             onClick={() => setShowCurveRender(true)}
             style={{ marginTop: '10px' }}
-            title="打开ECharts曲线渲染窗显示输入波形"
+            title="打开ECharts曲线渲染窗显示波形"
+            disabled={!nodeData.waveformData}
           >
             📊 打开曲线渲染图窗
           </button>
@@ -101,7 +105,7 @@ const NodeEditModal = ({ node, onClose, onSave }) => {
           <div style={{ fontSize: '12px', color: '#666', padding: '8px', backgroundColor: '#f5f5f5', borderRadius: '4px' }}>
             <p><strong>标签:</strong> {node.data.label}</p>
             <p><strong>类型:</strong> 输入波形生成节点</p>
-            <p style={{ marginBottom: 0 }}>参数可在右侧属性面板中配置</p>
+            <p style={{ marginBottom: 0 }}>💡 参数配置在右侧属性面板中。运行工作流后，波形将在连接的输出节点中显示。</p>
           </div>
         </div>
       );
@@ -134,7 +138,7 @@ const NodeEditModal = ({ node, onClose, onSave }) => {
           <div style={{ fontSize: '12px', color: '#666', padding: '8px', backgroundColor: '#f5f5f5', borderRadius: '4px' }}>
             <p><strong>标签:</strong> {node.data.label}</p>
             <p><strong>类型:</strong> 算法处理节点</p>
-            <p style={{ marginBottom: 0 }}>参数可在右侧属性面板中配置</p>
+            <p style={{ marginBottom: 0 }}>💡 参数配置在右侧属性面板中。</p>
           </div>
         </div>
       );

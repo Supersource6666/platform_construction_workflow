@@ -86,11 +86,8 @@ const DnDFlow = () => {
   const handleRunFlow = async () => {
     const { getAlgorithmConfig } = await import('./algorithmConfig');
     
-    // 转换节点：将前端节点类型转换为后端算法名称
     const convertedNodes = nodes.map(node => {
       const config = getAlgorithmConfig(node.data.label);
-      
-      // 确保每个节点都有有效的 type 和 nodeName
       const nodeType = config ? config.type : node.type;
       const nodeName = config ? config.nodeName : node.data.label;
       
@@ -112,9 +109,8 @@ const DnDFlow = () => {
       };
     });
 
-    // 构建图的邻接关系映射，用于追踪每个节点的上游节点
-    const nodeInputMap = {}; // { nodeId: [sourceNodeIds] }
-    const nodeOutputMap = {}; // { nodeId: [targetNodeIds] }
+    const nodeInputMap = {};
+    const nodeOutputMap = {};
     
     nodes.forEach(node => {
       nodeInputMap[node.id] = [];
@@ -129,14 +125,12 @@ const DnDFlow = () => {
       nodeOutputMap[edge.source].push(edge.target);
     });
 
-    // 识别输出节点及其直接上游节点
-    const outputNodeResultMap = {}; // { outputNodeId: { sourceNodeId, sourceLabel } }
+    const outputNodeResultMap = {};
     
     convertedNodes.forEach(node => {
       if (node.type === 'OutputNode') {
         const sources = nodeInputMap[node.id];
         if (sources && sources.length > 0) {
-          // 获取直接输入源
           const sourceId = sources[0];
           const sourceNode = nodes.find(n => n.id === sourceId);
           outputNodeResultMap[node.id] = {
@@ -157,14 +151,12 @@ const DnDFlow = () => {
     logMessage("🚀 启动工作流执行...");
     logMessage(`节点数: ${convertedNodes.length}, 连接数: ${edges.length}`);
 
-    // 验证工作流有效性
     if (convertedNodes.length === 0) {
       logMessage("✗ 错误: 画布中没有节点");
       return;
     }
 
     try {
-      // 先检查后端健康状态
       logMessage("🔍 检查后端服务...");
       const healthResponse = await fetch('http://localhost:8000/api/health', {
         method: 'GET',
@@ -180,7 +172,6 @@ const DnDFlow = () => {
       const health = await healthResponse.json();
       logMessage(`✓ 后端就绪 (已加载 ${health.algorithms_count} 个算法)`);
 
-      // 执行工作流
       logMessage("⚙️  发送工作流到后端...");
       const response = await fetch('http://localhost:8000/api/run-flow', {
         method: 'POST',
@@ -203,15 +194,12 @@ const DnDFlow = () => {
 
       logMessage(`✅ 工作流执行成功`);
       
-      // 重新运行后端流程，这次为每个输出节点单独收集结果
-      // 策略：为每个输出节点构建单独的子图，从其上游节点开始执行
-      const resultCache = new Map(); // 缓存已执行的节点结果
+      const resultCache = new Map();
       
       for (const [outputNodeId, sourceInfo] of Object.entries(outputNodeResultMap)) {
         const sourceId = sourceInfo.sourceId;
         const outputNode = nodes.find(n => n.id === outputNodeId);
         
-        // 如果源节点已在缓存中，直接使用
         if (resultCache.has(sourceId)) {
           const cachedResult = resultCache.get(sourceId);
           onNodeDataChange(outputNodeId, {
@@ -219,22 +207,18 @@ const DnDFlow = () => {
           });
           logMessage(`📊 结果已填充到 "${outputNode.data.label}" (来自 "${sourceInfo.sourceLabel}")`);
         } else {
-          // 构建从源节点到输出节点的最小子图
           const subflowNodes = buildSubflowNodes(sourceId, outputNodeId, convertedNodes, nodeOutputMap, nodes);
           const subflowEdges = buildSubflowEdges(sourceId, outputNodeId, edges);
           
           if (subflowNodes.length > 0) {
             try {
-              // 执行子流程
               const subflowResult = await executeSubflow(
                 { nodes: subflowNodes, edges: subflowEdges },
                 logMessage
               );
               
-              // 缓存结果
               resultCache.set(sourceId, subflowResult);
               
-              // 填充到输出节点
               onNodeDataChange(outputNodeId, {
                 waveformData: JSON.stringify(subflowResult, null, 2)
               });
@@ -255,7 +239,6 @@ const DnDFlow = () => {
     }
   };
 
-  // 辅助函数：构建从源节点到输出节点的子图节点列表
   const buildSubflowNodes = (sourceId, outputId, allConvertedNodes, outputMap, allNodes) => {
     const visited = new Set();
     const subflowNodes = [];
@@ -269,7 +252,6 @@ const DnDFlow = () => {
         subflowNodes.push(node);
       }
       
-      // 向下遍历到输出节点
       const targets = outputMap[nodeId] || [];
       for (const targetId of targets) {
         if (targetId === outputId || !visited.has(targetId)) {
@@ -282,11 +264,9 @@ const DnDFlow = () => {
     return subflowNodes;
   };
 
-  // 辅助函数：构建子图边列表
   const buildSubflowEdges = (sourceId, outputId, allEdges) => {
     const subflowNodeIds = new Set();
     
-    // 收集路径上的所有节点
     const findPath = (currentId, targetId, visited = new Set()) => {
       if (currentId === targetId) {
         subflowNodeIds.add(currentId);
@@ -308,13 +288,11 @@ const DnDFlow = () => {
     
     findPath(sourceId, outputId);
     
-    // 返回涉及子图节点的边
     return allEdges.filter(
       edge => subflowNodeIds.has(edge.source) && subflowNodeIds.has(edge.target)
     );
   };
 
-  // 辅助函数：执行子流程
   const executeSubflow = async (subflow, logMessage) => {
     const response = await fetch('http://localhost:8000/api/run-flow', {
       method: 'POST',
@@ -339,7 +317,9 @@ const DnDFlow = () => {
   };
 
   const onNodeDoubleClick = useCallback((event, node) => {
-    setDetailNode(node);
+    // 双击节点打开编辑模态框
+    console.log('双击节点:', node.data.label);
+    setEditingNode(node);
   }, []);
 
   const onCloseDetailModal = () => {
@@ -375,6 +355,14 @@ const DnDFlow = () => {
     const nodeToEdit = nodes.find((n) => n.id === contextMenu.nodeId);
     if (nodeToEdit) {
       setEditingNode(nodeToEdit);
+    }
+    setContextMenu(null);
+  };
+
+  const handleDetail = () => {
+    const nodeToShow = nodes.find((n) => n.id === contextMenu.nodeId);
+    if (nodeToShow) {
+      setDetailNode(nodeToShow);
     }
     setContextMenu(null);
   };
@@ -520,6 +508,7 @@ const DnDFlow = () => {
               onEdit={handleEdit}
               onDelete={handleDelete}
               onCopy={handleCopy}
+              onDetail={handleDetail}
             />
           )}
         </div>
