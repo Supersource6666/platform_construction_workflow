@@ -1,0 +1,11 @@
+{
+  "nodes": [
+    { "id": "node1", "label": "Node 1", "x": 100, "y": 200 },
+    { "id": "node2", "label": "Node 2", "x": 300, "y": 200 },
+    { "id": "node3", "label": "Node 3", "x": 200, "y": 400 }
+  ],
+  "edges": [
+    { "source": "node1", "target": "node2" },
+    { "source": "node2", "target": "node3" }
+  ]
+}

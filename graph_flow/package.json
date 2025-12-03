@@ -1,0 +1,15 @@
+{
+  "name": "graph_flow",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@antv/g6": "^4.8.0"
+  },
+  "devDependencies": {
+    "vite": "^4.5.14"
+  },
+  "scripts": {
+    "start": "vite",
+    "build": "vite build"
+  }
+}
