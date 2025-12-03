@@ -1,1 +1,4 @@
 @import './dnd.css';
+@import './NodeDetailModal.css';
+@import './NodeEditModal.css';
+@import './CurveRenderModal.css';
