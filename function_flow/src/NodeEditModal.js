@@ -107,6 +107,25 @@ const NodeEditModal = ({ node, onClose, onSave }) => {
       );
     }
 
+      // 处理文件导入节点（仅选择文件并记录路径/名称，不执行算法逻辑）
+      if (node.type === 'FileImportNode') {
+        return (
+          <div className="form-group">
+            <label>文件导入（仅选择 .txt）</label>
+            <div style={{ marginBottom: 8 }}>
+              <input type="file" accept=".txt,text/plain" onChange={(e) => {
+                const f = e.target.files && e.target.files[0];
+                if (f) setNodeData(prev => ({ ...prev, filePath: f.name }));
+              }} />
+            </div>
+            <div style={{ fontSize: '12px', color: '#666' }}>
+              <p style={{ margin: 0 }}><strong>已选文件:</strong> {nodeData.filePath || '未选择'}</p>
+              <p style={{ margin: 0 }}>说明：浏览器出于安全原因不会返回本地绝对路径，系统将保存文件名以供后续处理。</p>
+            </div>
+          </div>
+        );
+      }
+
     // 处理算法节点
     if (node.type === 'AlgorithmNode') {
       return (

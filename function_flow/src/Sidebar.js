@@ -13,6 +13,7 @@ const toolboxData = [
       { label: '方波函数' },
       { label: '锯齿波函数' },
       { label: '随机噪声波形' },
+      { label: '文件导入' },
     ],
   },
   {
@@ -108,6 +109,7 @@ const toolboxData = [
 const Sidebar = ({ addNode }) => {
   const [collapsed, setCollapsed] = useState(() => toolboxData.map(() => false));
   const [menuPos, setMenuPos] = useState(null);
+  const [query, setQuery] = useState('');
 
   const onDragStart = (event, nodeLabel) => {
     // 根据标签获取正确的节点类型
@@ -138,37 +140,59 @@ const Sidebar = ({ addNode }) => {
     if (addNode) addNode(nodeType, nodeLabel);
   };
 
+  // 过滤逻辑（对二级节点 label 搜索，大小写不敏感）
+  const q = query.trim().toLowerCase();
+
   return (
     <div className="toolbox">
       <div className="description"><b>工具箱</b></div>
-      {toolboxData.map((cat, idx) => (
-        <div key={cat.category} className="toolbox-category">
-          <div
-            className="toolbox-category-title collapsible"
-            onClick={() => handleCollapse(idx)}
-            onContextMenu={handleCategoryContextMenu}
-            title="点击展开/收起，右键更多"
-          >
-            <span className="collapse-arrow">{collapsed[idx] ? '▶' : '▼'}</span> {cat.category}
-          </div>
-          {!collapsed[idx] && (
-            <div className="toolbox-nodes">
-              {cat.nodes.map((node) => (
-                <div
-                  key={node.label}
-                  className="dndnode"
-                  draggable
-                  onDragStart={(event) => onDragStart(event, node.label)}
-                  onClick={() => handleClick(node.label)}
-                  title="点击添加到画布 | 拖拽添加"
-                >
-                  {node.label}
-                </div>
-              ))}
+
+      <div className="toolbox-search">
+        <input
+          type="text"
+          placeholder="搜索节点..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {query && (
+          <button className="toolbox-search-clear" onClick={() => setQuery('')} title="清除">×</button>
+        )}
+      </div>
+
+      {toolboxData.map((cat, idx) => {
+        const filtered = q ? cat.nodes.filter((n) => n.label.toLowerCase().includes(q)) : cat.nodes;
+        if (filtered.length === 0) return null;
+
+        return (
+          <div key={cat.category} className="toolbox-category">
+            <div
+              className="toolbox-category-title collapsible"
+              onClick={() => handleCollapse(idx)}
+              onContextMenu={handleCategoryContextMenu}
+              title="点击展开/收起，右键更多"
+            >
+              <span className="collapse-arrow">{collapsed[idx] ? '▶' : '▼'}</span> {cat.category}
             </div>
-          )}
-        </div>
-      ))}
+            {!collapsed[idx] && (
+              <div className="toolbox-nodes">
+                {filtered.map((node) => (
+                  <div
+                    key={node.label}
+                    className="dndnode"
+                    draggable
+                    onDragStart={(event) => onDragStart(event, node.label)}
+                    onClick={() => handleClick(node.label)}
+                    title="点击添加到画布 | 拖拽添加"
+                  >
+                    {node.label}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
       {menuPos && (
         <div
           className="toolbox-context-menu"

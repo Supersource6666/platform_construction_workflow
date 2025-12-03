@@ -131,6 +131,31 @@
   font-weight: bold;
 }
 
+.toolbox-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.toolbox-search input {
+  flex: 1 1 auto;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.toolbox-search-clear {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.toolbox-search-clear:hover {
+  color: #d32f2f;
+}
+
 .dndnode {
   height: 18px;
   padding: 2px 6px;

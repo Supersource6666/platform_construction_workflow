@@ -14,6 +14,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 
 import Sidebar from './Sidebar';
+import { getCorrectNodeType } from './algorithmConfig';
 import MenuBar from './MenuBar';
 import NodeInfoPanel from './NodeInfoPanel';
 import LogPanel from './LogPanel';
@@ -407,7 +408,35 @@ const DnDFlow = () => {
 
   const handleCloseMenu = () => setContextMenu(null);
 
+  // 文件导入处理：为 FileImportNode 打开文件选择并读取内容
+  const handleFileImport = (nodeId) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.txt,text/plain';
+    input.onchange = (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = reader.result;
+        // 将文件数据写入节点 data
+        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, fileName: file.name, fileContent: text } } : n)));
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
   function DefaultNode({ id, data, selected, xPos, yPos, ...props }) {
+    const isFileImport = getCorrectNodeType(data.label) === 'FileImportNode';
+
+    const handleDoubleClick = (e) => {
+      e.stopPropagation();
+      if (isFileImport) {
+        handleFileImport(id);
+      }
+    };
+
     return (
       <div
         style={{
@@ -422,6 +451,8 @@ const DnDFlow = () => {
           cursor: 'pointer',
         }}
         onContextMenu={data.onContextMenu}
+        onDoubleClick={handleDoubleClick}
+        title={isFileImport ? '双击导入 .txt 文件' : undefined}
       >
         {data.label}
         <Handle type="target" position={Position.Top} />

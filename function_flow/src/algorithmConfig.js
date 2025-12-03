@@ -94,6 +94,14 @@ export const algorithmConfig = {
       { name: 'seed', label: '随机种子', type: 'number', default: null }
     ]
   },
+  '文件导入': {
+    type: 'FileImportNode',
+    nodeName: '文件导入',
+    category: '输入波形',
+    params: [
+      { name: 'accept', label: '接受文件类型', type: 'text', default: '.txt' }
+    ]
+  },
 
   // 滤波算法 - 与 fastapi_flow/algorithms/filters/ 对应
   '低通滤波（LC 低通）': {
