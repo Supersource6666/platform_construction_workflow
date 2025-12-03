@@ -1,0 +1,146 @@
+.app-layout {
+  display: grid;
+  grid-template-rows: 50px 1fr 100px; /* Menu, Main Content, Logs */
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.main-content {
+  display: grid;
+  grid-template-columns: 250px 1fr 250px; /* Node Info, Canvas, Toolbox */
+  overflow: hidden;
+}
+
+.menu-bar, .log-panel, .node-info-panel, .toolbox {
+  border: 1px solid #eee;
+  background: #fcfcfc;
+  padding: 10px;
+}
+
+.menu-bar {
+  grid-row: 1;
+  border-bottom: 1px solid #eee;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.log-panel {
+  grid-row: 3;
+  border-top: 1px solid #eee;
+  overflow-y: auto;
+}
+
+.node-info-panel {
+  border-right: 1px solid #eee;
+  overflow-y: auto;
+}
+
+.toolbox {
+  border-left: 1px solid #eee;
+  font-size: 16px;
+  padding-right: 0;
+  overflow-y: scroll;
+  height: 100%;
+  max-height: 100vh;
+  scrollbar-width: thin;
+  scrollbar-color: #888 #e0e0e0;
+  direction: rtl; /* 让滚动条靠左 */
+}
+.toolbox > * {
+  direction: ltr; /* 保证内容正常显示 */
+}
+
+/* Chrome/Edge/Safari 滚动条增强 */
+.toolbox::-webkit-scrollbar {
+  width: 12px;
+  background: #e0e0e0;
+}
+.toolbox::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 6px;
+  border: 2px solid #e0e0e0;
+}
+.toolbox::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+.toolbox::-webkit-scrollbar-corner {
+  background: #e0e0e0;
+}
+
+/* 兼容 Webkit 浏览器 */
+.toolbox::-webkit-scrollbar {
+  width: 8px;
+}
+.toolbox::-webkit-scrollbar-thumb {
+  background: #bdbdbd;
+  border-radius: 4px;
+}
+.toolbox::-webkit-scrollbar-track {
+  background: #f5f5f5;
+}
+
+.toolbox-category-title {
+  font-weight: bold;
+  margin: 2px 0 2px 0;
+  font-size: 13px;
+  padding: 2px 6px;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  background: #f5f5f5;
+  border-radius: 2px;
+}
+
+.toolbox-category-title.collapsible:hover {
+  background: #e0e0e0;
+}
+
+.collapse-arrow {
+  display: inline-block;
+  width: 16px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.toolbox-nodes {
+  margin-bottom: 4px;
+}
+
+.toolbox .description {
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.dndnode {
+  height: 18px;
+  padding: 2px 6px;
+  border: 1px solid #1a192b;
+  border-radius: 2px;
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  cursor: grab;
+  font-size: 11px;
+  background: #fff;
+  transition: background 0.2s;
+}
+
+.dndnode:hover {
+  background: #f0f0f0;
+}
+
+.dndnode.input {
+  border-color: #0041d0;
+}
+
+.dndnode.output {
+  border-color: #ff0072;
+}
+
+.reactflow-wrapper {
+  flex-grow: 1;
+  height: 100%;
+}
