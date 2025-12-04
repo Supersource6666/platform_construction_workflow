@@ -48,7 +48,7 @@
     }
     /* Style for the toolbox */
     #toolbox {
-      width: 400px; /* Increased width from 200px to 250px */
+      width: 600px; /* Increased width so all categories and secondary items are visible */
       background-color: #f4f4f4;
       border-right: 1px solid #ccc;
       padding: 10px;
@@ -56,6 +56,56 @@
       display: grid; /* Use grid layout */
       grid-template-columns: 1fr 1fr; /* Two columns of equal width */
       gap: 5px; /* Add spacing between items */
+      overflow-y: auto; /* Enable vertical scrolling when contents overflow */
+      max-height: 100%;
+    }
+
+    /* Splitter between toolbox and canvas */
+    #splitter {
+      width: 12px; /* slightly wider for easier grabbing */
+      background: transparent;
+      cursor: col-resize;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: background .12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* visible handle in the center of the splitter */
+    #splitter::before {
+      content: '';
+      width: 4px;
+      height: 40%;
+      background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.22));
+      border-radius: 2px;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.2) inset;
+    }
+    #splitter:hover::before {
+      background: linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.32));
+    }
+
+    /* Custom scrollbar styling (WebKit-based browsers) */
+    #toolbox::-webkit-scrollbar {
+      width: 10px;
+      background: transparent;
+    }
+    #toolbox::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.03);
+      border-radius: 6px;
+    }
+    #toolbox::-webkit-scrollbar-thumb {
+      background: rgba(0,0,0,0.18);
+      border-radius: 6px;
+      border: 2px solid rgba(0,0,0,0.03);
+    }
+
+    /* Firefox scrollbar styling */
+    @-moz-document url-prefix() {
+      #toolbox {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0,0,0,0.18) rgba(0,0,0,0.03);
+      }
     }
     .toolbox-category {
       grid-column: span 2; /* Make category labels span both columns */
@@ -63,12 +113,16 @@
       margin-top: 10px;
     }
     .toolbox-item {
-      padding: 5px; /* Reduced padding */
-      font-size: 12px; /* Reduced font size */
-      background-color: #ddd;
+      padding: 8px 6px; /* Slightly larger hit target */
+      font-size: 13px; /* Slightly larger font for readability */
+      background-color: #e6e6e6;
       border: 1px solid #ccc;
       cursor: grab;
       text-align: center;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .toolbox-item:active {
       cursor: grabbing;
@@ -83,10 +137,10 @@
 <body>
   <div id="menu-bar">
     <div class="menu-item">
-      File
+      文件
       <div class="dropdown">
-        <div id="load-json">Load JSON File</div>
-        <div id="save-json">Save JSON File</div> <!-- Added Save JSON File option -->
+        <div id="load-json">加载文件</div>
+        <div id="save-json">保存文件</div> <!-- Added Save JSON File option -->
       </div>
     </div>
   </div>
@@ -134,6 +188,7 @@
       <div class="toolbox-item" draggable="true" data-category="4" data-label="刀片服务器">4.6</div>
       <div class="toolbox-item" draggable="true" data-category="4" data-label="服务器机柜">4.7</div>
     </div>
+    <div id="splitter" title="拖拽调整宽度（支持右键或左键拖拽）"></div>
     <div id="container"></div>
   </div>
   <script type="module" src="/index.js"></script>

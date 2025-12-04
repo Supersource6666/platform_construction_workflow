@@ -367,6 +367,32 @@ toolboxItems.forEach((item) => {
     event.dataTransfer.setData('label', label); // Explanation text
     event.dataTransfer.setData('category', category); // Category (1, 2, 3, 4)
   });
+  // Double-click to add node at center of canvas
+  item.addEventListener('dblclick', (event) => {
+    const category = event.currentTarget.dataset.category;
+    const type = categoryToTypeMap[category];
+    const label = event.currentTarget.dataset.label;
+
+    if (!graph || !type) return;
+
+    // Compute center point of the graph container in client coordinates
+    const containerEl = document.getElementById('container');
+    const rect = containerEl.getBoundingClientRect();
+    const clientX = rect.left + rect.width / 2;
+    const clientY = rect.top + rect.height / 2;
+
+    // Convert client coordinates to graph point
+    const point = graph.getPointByClient(clientX, clientY);
+
+    const id = `node-${Date.now()}`;
+    graph.addItem('node', {
+      id,
+      label,
+      x: point.x,
+      y: point.y,
+      type,
+    });
+  });
 });
 
 document.getElementById('container').addEventListener('dragover', (event) => {
@@ -496,3 +522,67 @@ document.getElementById('save-json').addEventListener('click', async () => {
     }
   }
 });
+
+// Splitter resize logic: support left or right mouse button drag to resize the toolbox
+const splitter = document.getElementById('splitter');
+if (splitter) {
+  let isDragging = false;
+  let startX = 0;
+  let startWidth = 0;
+
+  const toolboxEl = document.getElementById('toolbox');
+  const minWidth = 200; // minimum toolbox width
+  const maxWidth = Math.max(window.innerWidth - 200, 800); // maximum toolbox width
+
+  const onMouseMove = (e) => {
+    if (!isDragging) return;
+    // Use clientX from the mouse event
+    const dx = e.clientX - startX;
+    let newWidth = startWidth + dx;
+    if (newWidth < minWidth) newWidth = minWidth;
+    if (newWidth > maxWidth) newWidth = maxWidth;
+    toolboxEl.style.width = `${newWidth}px`;
+    // Trigger graph resize so it keeps fitting the container
+    if (graph && typeof graph.changeSize === 'function') {
+      graph.changeSize(window.innerWidth - newWidth - splitter.offsetWidth, window.innerHeight - 50);
+    } else if (graph) {
+      graph.updateLayout && graph.updateLayout();
+    }
+  };
+
+  const onMouseUp = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+  };
+
+  splitter.addEventListener('mousedown', (e) => {
+    // Support left (button 0) and right (button 2) mouse buttons for dragging
+    if (e.button !== 0 && e.button !== 2) return;
+    e.preventDefault();
+    isDragging = true;
+    startX = e.clientX;
+    startWidth = parseInt(window.getComputedStyle(toolboxEl).width, 10);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  });
+
+  // Prevent context menu on splitter so right-drag can be used
+  splitter.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+
+  // Handle window resize to keep toolbox reasonable
+  window.addEventListener('resize', () => {
+    const currentWidth = parseInt(window.getComputedStyle(toolboxEl).width, 10);
+    const limit = Math.max(window.innerWidth - 200, 300);
+    if (currentWidth > limit) {
+      toolboxEl.style.width = `${limit}px`;
+    }
+  });
+}

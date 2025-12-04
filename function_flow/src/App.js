@@ -70,10 +70,38 @@ const DnDFlow = () => {
         x: event.clientX - reactFlowBounds.left,
         y: event.clientY - reactFlowBounds.top,
       });
+      // avoid overlapping existing nodes
+      const getNonOverlappingPosition = (pos, existingNodes, minDist = 80) => {
+        const isTooClose = (p) => existingNodes.some((n) => {
+          if (!n.position) return false;
+          const dx = n.position.x - p.x;
+          const dy = n.position.y - p.y;
+          return Math.hypot(dx, dy) < minDist;
+        });
+
+        if (!isTooClose(pos)) return pos;
+
+        // spiral search offsets
+        const step = 40;
+        let radius = step;
+        for (let k = 1; k < 50; k++) {
+          for (let dx = -radius; dx <= radius; dx += step) {
+            for (let dy = -radius; dy <= radius; dy += step) {
+              const candidate = { x: pos.x + dx, y: pos.y + dy };
+              if (!isTooClose(candidate)) return candidate;
+            }
+          }
+          radius += step;
+        }
+        return pos; // fallback
+      };
+
+      const safePos = getNonOverlappingPosition(position, nodes);
+
       const newNode = {
         id: getId(),
         type,
-        position,
+        position: safePos,
         data: { label: label || `${type}` },
       };
 
@@ -316,6 +344,44 @@ const DnDFlow = () => {
     return result.result;
   };
 
+  // 文件导入处理：为 FileImportNode 打开文件选择并读取内容
+  const handleFileImport = (nodeId) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.txt,text/plain';
+    input.onchange = (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = reader.result;
+        // 将文件数据写入节点 data
+        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, fileName: file.name, fileContent: text } } : n)));
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  // 图片导入处理：为 5.1加载图片 节点打开图片选择并读取为 DataURL（以用于预览）
+  const handleImageImport = (nodeId) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        // 将图片文件名和 DataURL 写入节点 data
+        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, imageName: file.name, imageDataUrl: dataUrl } } : n)));
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  };
+
   const onNodeDoubleClick = useCallback((event, node) => {
     // 双击节点打开编辑模态框
     console.log('双击节点:', node.data.label);
@@ -333,10 +399,36 @@ const DnDFlow = () => {
       x: bounds.width / 2,
       y: bounds.height / 2,
     });
+    // avoid overlapping with existing nodes
+    const getNonOverlappingPosition = (pos, existingNodes, minDist = 80) => {
+      const isTooClose = (p) => existingNodes.some((n) => {
+        if (!n.position) return false;
+        const dx = n.position.x - p.x;
+        const dy = n.position.y - p.y;
+        return Math.hypot(dx, dy) < minDist;
+      });
+
+      if (!isTooClose(pos)) return pos;
+
+      const step = 40;
+      let radius = step;
+      for (let k = 1; k < 50; k++) {
+        for (let dx = -radius; dx <= radius; dx += step) {
+          for (let dy = -radius; dy <= radius; dy += step) {
+            const candidate = { x: pos.x + dx, y: pos.y + dy };
+            if (!isTooClose(candidate)) return candidate;
+          }
+        }
+        radius += step;
+      }
+      return pos;
+    };
+
+    const safePos = getNonOverlappingPosition(center, nodes);
     const newNode = {
       id: getId(),
       type,
-      position: center,
+      position: safePos,
       data: { label: label || `${type} node` },
     };
     setNodes((nds) => nds.concat(newNode));
@@ -381,48 +473,72 @@ const DnDFlow = () => {
   };
 
   const handleCopy = () => {
-    setNodes((nds) => {
-      const node = nds.find((n) => n.id === contextMenu.nodeId);
-      if (!node) return nds;
-      const newNode = {
-        ...node,
-        id: getId(),
-        position: { x: node.position.x + 40, y: node.position.y + 40 },
-      };
-      return nds.concat(newNode);
-    });
+    const node = nodes.find((n) => n.id === contextMenu.nodeId);
+    if (!node) {
+      setContextMenu(null);
+      return;
+    }
+
+    // compute a non-overlapping position for the copied node
+    const desired = { x: node.position.x + 40, y: node.position.y + 40 };
+    const getNonOverlappingPosition = (pos, existingNodes, minDist = 80) => {
+      const isTooClose = (p) => existingNodes.some((n) => {
+        if (!n.position) return false;
+        const dx = n.position.x - p.x;
+        const dy = n.position.y - p.y;
+        return Math.hypot(dx, dy) < minDist;
+      });
+
+      if (!isTooClose(pos)) return pos;
+
+      const step = 40;
+      let radius = step;
+      for (let k = 1; k < 50; k++) {
+        for (let dx = -radius; dx <= radius; dx += step) {
+          for (let dy = -radius; dy <= radius; dy += step) {
+            const candidate = { x: pos.x + dx, y: pos.y + dy };
+            if (!isTooClose(candidate)) return candidate;
+          }
+        }
+        radius += step;
+      }
+      return pos;
+    };
+
+    const safePos = getNonOverlappingPosition(desired, nodes);
+
+    const newNode = {
+      ...node,
+      id: getId(),
+      position: safePos,
+    };
+
+    setNodes((nds) => nds.concat(newNode));
     setContextMenu(null);
   };
 
   const handleCloseMenu = () => setContextMenu(null);
 
-  // 文件导入处理：为 FileImportNode 打开文件选择并读取内容
-  const handleFileImport = (nodeId) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.txt,text/plain';
-    input.onchange = (ev) => {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = reader.result;
-        // 将文件数据写入节点 data
-        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, fileName: file.name, fileContent: text } } : n)));
-      };
-      reader.readAsText(file);
-    };
-    input.click();
-  };
 
   function DefaultNode({ id, data, selected, xPos, yPos, ...props }) {
     const isFileImport = getCorrectNodeType(data.label) === 'FileImportNode';
 
     const handleDoubleClick = (e) => {
-      e.stopPropagation();
-      if (isFileImport) {
-        handleFileImport(id);
-      }
+      // For FileImportNode, intercept double-click to open file selector
+        if (isFileImport) {
+          e.stopPropagation();
+          handleFileImport(id);
+          return;
+        }
+
+        // For 5.1加载图片 node label, open image selector on double-click
+        if (data && data.label === '5.1加载图片') {
+          e.stopPropagation();
+          handleImageImport(id);
+          return;
+        }
+      // For other node types, allow event to bubble so ReactFlow's
+      // onNodeDoubleClick (which opens the edit modal) is invoked.
     };
 
     return (
@@ -476,9 +592,132 @@ const DnDFlow = () => {
     );
   };
 
+  // 导出画布节点与连线到本地文件（JSON）——支持选择存储路径（使用 File System Access API），并向后备为传统下载
+  const handleExportCanvas = async () => {
+    try {
+      const exportData = {
+        nodes: nodes.map(n => ({ id: n.id, type: n.type, position: n.position, data: { ...n.data } })),
+        edges: edges.map(e => ({ source: e.source, target: e.target }))
+      };
+      const content = JSON.stringify(exportData, null, 2);
+
+      // 优先使用现代的 Save File Picker（Chromium-based browsers）
+      if (window.showSaveFilePicker) {
+        try {
+          const opts = {
+            types: [
+              {
+                description: 'JSON 文件',
+                accept: { 'application/json': ['.json'] },
+              },
+            ],
+            suggestedName: 'canvas_export.json',
+          };
+          const handle = await window.showSaveFilePicker(opts);
+          const writable = await handle.createWritable();
+          await writable.write(content);
+          await writable.close();
+          // 可选：inform user
+          alert(`已保存到: ${handle.name}`);
+          return;
+        } catch (err) {
+          // 如果用户取消选择或发生错误，回退到传统下载
+          if (err && err.name === 'AbortError') {
+            console.log('用户取消了保存对话框，回退到下载。');
+          } else {
+            console.warn('使用 showSaveFilePicker 保存时发生错误，回退到下载：', err);
+          }
+        }
+      }
+
+      // 后备：创建隐藏链接触发浏览器下载
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'canvas_export.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('导出失败', err);
+      alert('导出画布失败，请查看控制台错误信息。');
+    }
+  };
+
+  // 从本地 JSON 文件加载节点与连线到画布（会为导入节点分配新 id 并避免与现有节点重叠）
+  const handleImportCanvas = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,application/*+json,.json';
+    input.onchange = (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const importedNodes = Array.isArray(parsed.nodes) ? parsed.nodes : [];
+          const importedEdges = Array.isArray(parsed.edges) ? parsed.edges : [];
+
+          // map old id -> new id
+          const idMap = {};
+          const newNodes = importedNodes.map((n, idx) => {
+            const newId = getId();
+            idMap[n.id] = newId;
+            // compute a safe position near the imported position
+            const desired = n.position || { x: 50 + idx * 30, y: 50 + idx * 30 };
+            const isTooClose = (p) => nodes.some((existing) => {
+              if (!existing.position) return false;
+              const dx = existing.position.x - p.x;
+              const dy = existing.position.y - p.y;
+              return Math.hypot(dx, dy) < 80;
+            });
+            let safePos = desired;
+            if (isTooClose(desired)) {
+              // simple spiral/offset search
+              const step = 40;
+              let radius = step;
+              outer: for (let k = 1; k < 30; k++) {
+                for (let dx = -radius; dx <= radius; dx += step) {
+                  for (let dy = -radius; dy <= radius; dy += step) {
+                    const candidate = { x: desired.x + dx, y: desired.y + dy };
+                    if (!isTooClose(candidate)) {
+                      safePos = candidate;
+                      break outer;
+                    }
+                  }
+                }
+                radius += step;
+              }
+            }
+
+            return {
+              id: newId,
+              type: n.type || 'default',
+              position: safePos,
+              data: { ...(n.data || {}), label: (n.data && n.data.label) || n.type || '导入节点' }
+            };
+          });
+
+          const newEdges = importedEdges.map(e => ({ source: idMap[e.source] || e.source, target: idMap[e.target] || e.target }));
+
+          setNodes((nds) => nds.concat(newNodes));
+          setEdges((eds) => eds.concat(newEdges));
+        } catch (err) {
+          console.error('解析导入文件失败', err);
+          alert('导入文件解析失败，请检查文件格式。');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
   return (
     <div className="app-layout">
-      <MenuBar onRunFlow={handleRunFlow} />
+      <MenuBar onRunFlow={handleRunFlow} onExportCanvas={handleExportCanvas} onImportCanvas={handleImportCanvas} />
       <div className="main-content">
         <NodeInfoPanel nodes={nodes} onNodeDataChange={onNodeDataChange} />
         <div className="reactflow-wrapper" ref={reactFlowWrapper}>

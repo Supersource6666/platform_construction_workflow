@@ -130,6 +130,77 @@ const NodeEditModal = ({ node, onClose, onSave }) => {
         );
       }
 
+      // 处理机器视觉：5.1加载图片 节点 — 显示图片选择器与预览
+      if (node.data && node.data.label === '5.1加载图片') {
+        return (
+          <div className="form-group">
+            <label>加载图片（支持常见图片格式）</label>
+            <div style={{ marginBottom: 8 }}>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files && e.target.files[0];
+                  if (!f) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    const dataUrl = reader.result;
+                    setNodeData(prev => ({ ...prev, imageName: f.name, imageDataUrl: dataUrl }));
+                  };
+                  reader.readAsDataURL(f);
+                }}
+              />
+            </div>
+            <div style={{ fontSize: '12px', color: '#666', marginBottom: 8 }}>
+              <p style={{ margin: 0 }}><strong>已选文件:</strong> {nodeData.imageName || '未选择'}</p>
+            </div>
+            {nodeData.imageDataUrl && (
+              <div style={{ textAlign: 'center', marginTop: 8 }}>
+                <img src={nodeData.imageDataUrl} alt={nodeData.imageName || 'preview'} style={{ maxWidth: '100%', maxHeight: 240, borderRadius: 4, border: '1px solid #ddd' }} />
+              </div>
+            )}
+            <div style={{ fontSize: '12px', color: '#666', marginTop: 8 }}>
+              <p style={{ margin: 0 }}>说明：图片以DataURL形式保存在节点数据中，仅用于本地预览。如需持久保存，请将图片上传至后端。</p>
+            </div>
+          </div>
+        );
+      }
+
+      // 处理存储文件节点：5.4存储文件 — 允许输入目标存储路径或填写示例文件名
+      if (node.data && node.data.label === '5.4存储文件') {
+        return (
+          <div className="form-group">
+            <label>存储文件路径（服务器/远端路径）</label>
+            <div style={{ marginBottom: 8 }}>
+              <input
+                type="text"
+                name="storePath"
+                value={nodeData.storePath || ''}
+                onChange={(e) => setNodeData(prev => ({ ...prev, storePath: e.target.value }))}
+                placeholder="请输入目标存储路径或文件名（示例：/data/uploads/result.json 或 result.json）"
+                style={{ width: '100%', padding: '6px' }}
+              />
+            </div>
+
+            <div style={{ marginBottom: 8 }}>
+              <label style={{ display: 'block', marginBottom: 6 }}>选择本地示例文件（可选，用于填充文件名）</label>
+              <input
+                type="file"
+                onChange={(e) => {
+                  const f = e.target.files && e.target.files[0];
+                  if (f) setNodeData(prev => ({ ...prev, storePath: f.name }));
+                }}
+              />
+            </div>
+
+            <div style={{ fontSize: '12px', color: '#666' }}>
+              <p style={{ margin: 0 }}><strong>当前存储路径:</strong> {nodeData.storePath || '未设置'}</p>
+              <p style={{ margin: 0 }}>说明：浏览器出于安全原因无法提供本地绝对路径。此处保存的字符串应作为服务器端存储路径或文件名，由后端实现实际写入。</p>
+            </div>
+          </div>
+        );
+      }
+
     // 处理算法节点
     if (node.type === 'AlgorithmNode') {
       return (

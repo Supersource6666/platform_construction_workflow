@@ -104,6 +104,15 @@ const toolboxData = [
       { label: '数据导出波形' },
     ],
   },
+  {
+    category: '机器视觉识别',
+    nodes: [
+      { label: '5.1加载图片' },
+      { label: '5.2图像识别文字' },
+      { label: '5.3图像识别连线' },
+      { label: '5.4存储文件' },
+    ],
+  },
 ];
 
 const Sidebar = ({ addNode }) => {
